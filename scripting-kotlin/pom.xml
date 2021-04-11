@@ -91,7 +91,7 @@
 		<!-- NB: cf: mvn surefire:help -Ddetail=true -->
 		<surefire.useManifestOnlyJar>false</surefire.useManifestOnlyJar>
 
-		<kotlin-compiler-embeddable.optional>false</kotlin-compiler-embeddable.optional>
+		<shaded-jars.optional>false</shaded-jars.optional>
 	</properties>
 
 	<dependencies>
@@ -105,7 +105,7 @@
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
 			<artifactId>kotlin-compiler-embeddable</artifactId>
-			<optional>${kotlin-compiler-embeddable.optional}</optional>
+			<optional>${shaded-jars.optional}</optional>
 		</dependency>
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
@@ -114,6 +114,7 @@
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
 			<artifactId>kotlin-scripting-jsr223</artifactId>
+			<optional>${shaded-jars.optional}</optional>
 		</dependency>
 
 		<!-- Test dependencies -->
@@ -175,7 +176,7 @@
 				</property>
 			</activation>
 			<properties>
-				<kotlin-compiler-embeddable.optional>true</kotlin-compiler-embeddable.optional>
+				<shaded-jars.optional>true</shaded-jars.optional>
 				<scijava.ignoreOptionalDependencies>true</scijava.ignoreOptionalDependencies>
 			</properties>
 			<build>
@@ -197,6 +198,14 @@
 											<include>org.jetbrains.kotlin:kotlin-compiler-embeddable</include>
 											<include>org.jetbrains.kotlin:kotlin-reflect</include>
 											<include>org.jetbrains.kotlin:kotlin-daemon-embeddable</include>
+											<include>org.jetbrains.kotlin:kotlin-script-runtime</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jsr223</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-common</include>
+											<include>org.jetbrains.kotlinx:kotlinx-coroutines-core</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jvm</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jvm-host</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-compiler-impl-embeddable</include>
 										</includes>
 									</artifactSet>
 									<relocations>
