@@ -1,6 +1,6 @@
-# SciJava Code LSP ty
+# SciJava LSP ty
 
-A language server for `python`, backed by [ty](https://docs.astral.sh/ty/), for use with `scijava-code-lsp`.
+A language server for `python`, backed by [ty](https://docs.astral.sh/ty/), for use with `scijava-lsp`.
 
 ty runs as a process per environment scripts run in, in a small environment of its own, which [Appose](https://github.com/apposed/appose) builds the first time it is needed (see `TyLauncher`).
 

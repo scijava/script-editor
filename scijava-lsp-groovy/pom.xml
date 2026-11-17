@@ -9,10 +9,10 @@
 		<relativePath />
 	</parent>
 
-	<artifactId>scijava-code-lsp-groovy</artifactId>
+	<artifactId>scijava-lsp-groovy</artifactId>
 	<version>0.1.0-SNAPSHOT</version>
 
-	<name>SciJava Code LSP Groovy</name>
+	<name>SciJava LSP Groovy</name>
 	<description>Groovy code intelligence for SciJava, via Groovy's own compiler.</description>
 	<url>https://github.com/scijava/scijava</url>
 	<inceptionYear>2026</inceptionYear>
@@ -72,13 +72,13 @@
 	</ciManagement>
 
 	<properties>
-		<package-name>org.scijava.code.lsp.groovy</package-name>
+		<package-name>org.scijava.lsp.groovy</package-name>
 		<license.licenseName>bsd_2</license.licenseName>
 		<license.copyrightOwners>SciJava developers.</license.copyrightOwners>
 
 		<!-- TEMP: Remove once pom-scijava manages scijava-common 2.101.0. -->
 		<scijava-common.version>2.101.0</scijava-common.version>
-		<scijava-code-lsp.version>0.1.0-SNAPSHOT</scijava-code-lsp.version>
+		<scijava-lsp.version>0.1.0-SNAPSHOT</scijava-lsp.version>
 	</properties>
 
 	<dependencies>
@@ -89,8 +89,8 @@
 		</dependency>
 		<dependency>
 			<groupId>org.scijava</groupId>
-			<artifactId>scijava-code-lsp</artifactId>
-			<version>${scijava-code-lsp.version}</version>
+			<artifactId>scijava-lsp</artifactId>
+			<version>${scijava-lsp.version}</version>
 		</dependency>
 
 		<!-- Third-party dependencies -->

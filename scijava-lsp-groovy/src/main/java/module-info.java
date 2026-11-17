@@ -1,5 +1,5 @@
-open module org.scijava.code.lsp.groovy {
-	requires org.scijava.code.lsp;
+open module org.scijava.lsp.groovy {
+	requires org.scijava.lsp;
 	requires org.apache.groovy;
 	requires java.scripting;
 }

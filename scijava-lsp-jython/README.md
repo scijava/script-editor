@@ -1,6 +1,6 @@
-# SciJava Code LSP Jython
+# SciJava LSP Jython
 
-A language server for `jython`, backed by an (external) Python language server, for use with `scijava-code-lsp`.
+A language server for `jython`, backed by an (external) Python language server, for use with `scijava-lsp`.
 
 It knows plain Jython only. SciJava's Jython scripts become plain Jython as scripting-jython's dialect says (their `#@` parameters declared).
 

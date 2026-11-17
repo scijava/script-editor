@@ -29,7 +29,7 @@
 
 // NB: Open, so that SciJava Common can create its plugin reflectively. Exports
 // nothing: the plugin is found by SciJava Common, not used directly.
-open module org.scijava.code.lsp.ty {
-	requires org.scijava.code.lsp;
+open module org.scijava.lsp.ty {
+	requires org.scijava.lsp;
 	requires org.apposed.appose;
 }

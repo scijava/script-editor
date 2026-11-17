@@ -30,10 +30,10 @@
 
 // NB: Open, so that SciJava Common can create its plugins and services, and
 // inject their parameters, reflectively.
-open module org.scijava.code.lsp {
-	exports org.scijava.code.lsp;
-	exports org.scijava.code.lsp.jvm;
-	exports org.scijava.code.lsp.server;
+open module org.scijava.lsp {
+	exports org.scijava.lsp;
+	exports org.scijava.lsp.jvm;
+	exports org.scijava.lsp.server;
 
 	// NB: SciJava Common, whose plugins and services these are.
 	requires transitive org.scijava;
