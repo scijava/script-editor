@@ -1,0 +1,28 @@
+# compiled python
+*__pycache__/
+
+# Maven #
+target/
+
+# Eclipse #
+.classpath
+.factorypath
+.project
+.settings/
+
+# IntelliJ #
+.idea/
+*.iml
+
+# VS Code #
+.vscode/
+.serena/
+
+# Jupyter #
+.ipynb_checkpoints
+
+# vim #
+*.swp
+
+# AI
+.claude/
