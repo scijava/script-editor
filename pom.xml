@@ -59,6 +59,7 @@
 		<module>scripting-kotlin</module>
 		<module>scripting-matlab</module>
 		<module>scripting-python</module>
+		<module>scripting-renjin</module>
 	</modules>
 
 	<scm>
