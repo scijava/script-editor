@@ -52,6 +52,7 @@
 		<module>scripting-beanshell</module>
 		<module>scripting-clojure</module>
 		<module>scripting-groovy</module>
+		<module>scripting-java</module>
 	</modules>
 
 	<scm>
