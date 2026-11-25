@@ -49,6 +49,7 @@
 		<module>scijava-lsp-groovy</module>
 		<module>scijava-lsp-ty</module>
 		<module>scijava-lsp-jython</module>
+		<module>scripting-beanshell</module>
 	</modules>
 
 	<scm>
