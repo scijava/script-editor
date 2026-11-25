@@ -50,6 +50,7 @@
 		<module>scijava-lsp-ty</module>
 		<module>scijava-lsp-jython</module>
 		<module>scripting-beanshell</module>
+		<module>scripting-clojure</module>
 	</modules>
 
 	<scm>
