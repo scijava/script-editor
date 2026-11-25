@@ -51,6 +51,7 @@
 		<module>scijava-lsp-jython</module>
 		<module>scripting-beanshell</module>
 		<module>scripting-clojure</module>
+		<module>scripting-groovy</module>
 	</modules>
 
 	<scm>
