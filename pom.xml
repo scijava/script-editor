@@ -45,6 +45,10 @@
 	</mailingLists>
 
 	<modules>
+		<module>scijava-lsp</module>
+		<module>scijava-lsp-groovy</module>
+		<module>scijava-lsp-ty</module>
+		<module>scijava-lsp-jython</module>
 	</modules>
 
 	<scm>
