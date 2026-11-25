@@ -55,6 +55,7 @@
 		<module>scripting-java</module>
 		<module>scripting-javascript</module>
 		<module>scripting-jruby</module>
+		<module>scripting-jython</module>
 	</modules>
 
 	<scm>
