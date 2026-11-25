@@ -58,6 +58,7 @@
 		<module>scripting-jython</module>
 		<module>scripting-kotlin</module>
 		<module>scripting-matlab</module>
+		<module>scripting-python</module>
 	</modules>
 
 	<scm>
