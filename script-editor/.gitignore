@@ -1,0 +1,10 @@
+/.classpath
+/.factorypath
+/.project
+/.settings/
+/target/
+/.idea/
+/.serena
+/script-editor.iml
+
+.DS_Store
