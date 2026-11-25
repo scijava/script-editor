@@ -54,6 +54,7 @@
 		<module>scripting-groovy</module>
 		<module>scripting-java</module>
 		<module>scripting-javascript</module>
+		<module>scripting-jruby</module>
 	</modules>
 
 	<scm>
