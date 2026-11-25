@@ -1,0 +1,13 @@
+# Eclipse #
+.checksums
+.metadata
+.project
+.classpath
+.settings/
+/.factorypath
+
+# Maven #
+target/
+
+# IntelliJ IDEA #
+/.idea/

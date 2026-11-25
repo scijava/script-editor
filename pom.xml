@@ -60,6 +60,7 @@
 		<module>scripting-matlab</module>
 		<module>scripting-python</module>
 		<module>scripting-renjin</module>
+		<module>scripting-scala</module>
 	</modules>
 
 	<scm>
