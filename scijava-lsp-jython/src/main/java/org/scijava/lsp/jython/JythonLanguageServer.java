@@ -36,10 +36,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -136,6 +137,12 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	private final Map<String, String> texts = new ConcurrentHashMap<>();
 
 	/**
+	 * How long to wait, at most, for the stubs of the packages a script imports
+	 * before asking the Python server about it (in seconds).
+	 */
+	private static final long STUB_TIMEOUT = 10;
+
+	/**
 	 * @param environment Where the scripts run (e.g. a live interpreter).
 	 * @param servers Launches the Python server.
 	 */
@@ -200,7 +207,8 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		final Set<String> dunders = dunders(params);
 		// TODO: In a call's arguments, with nothing typed, offer the variables of
 		// the parameter's type first, as Jython's own analysis did.
-		return documents().completion(params).thenApply(answer -> {
+		return whenReady(params.getTextDocument().getUri(), () -> documents()
+			.completion(params)).thenApply(answer -> {
 			final CompletionList merged = merge(list(answer), own);
 			if (dunders != null) merged.getItems().removeIf(item -> DUNDER.matcher(
 				item.getLabel()).matches() && !dunders.contains(item.getLabel()));
@@ -224,12 +232,14 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	{
 		// TODO: All of a Java method's overloads, rated against the arguments
 		// typed, as Jython's own analysis did.
-		return documents().signatureHelp(params);
+		return whenReady(params.getTextDocument().getUri(), () -> documents()
+			.signatureHelp(params));
 	}
 
 	@Override
 	public CompletableFuture<Hover> hover(final HoverParams params) {
-		return documents().hover(params);
+		return whenReady(params.getTextDocument().getUri(), () -> documents()
+			.hover(params));
 	}
 
 	@Override
@@ -283,13 +293,36 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 
 	/**
 	 * Gets a script ready for the server: writes the stubs of the packages it
-	 * imports (in the background). (A live interpreter's variables are
-	 * declared, and their packages imported, in the script's header; see
+	 * imports (in the background), which requests about it then wait for (see
+	 * {@link #whenReady}). (A live interpreter's variables are declared, and
+	 * their packages imported, in the script's header; see
 	 * {@code ScriptDialect#header}.)
 	 */
 	private String prepare(final String text) {
-		stubs.ensure(new TreeSet<>(JavaStubs.imports(text)));
+		stubs.ensure(JavaStubs.imports(text));
 		return text;
+	}
+
+	/**
+	 * Asks the Python server about a script once the stubs of the packages it
+	 * imports are written (or, failing that, after {@link #STUB_TIMEOUT}), so
+	 * that it knows their Java types. If the server fails, so does the answer.
+	 * <p>
+	 * NB: The server is told of each stub before it counts as written (see
+	 * {@link JavaStubs#listen}); as it reads its messages in order, it knows of
+	 * them before the question. The stubs were asked for as the script was
+	 * opened or changed (see {@link #prepare}); asking again just finds them.
+	 * </p>
+	 */
+	private <T> CompletableFuture<T> whenReady(final String uri,
+		final Supplier<CompletableFuture<T>> ask)
+	{
+		final CompletableFuture<Void> stubsWritten = stubs.ensure(JavaStubs
+			.imports(texts.getOrDefault(uri, "")));
+		// NB: Asks even if writing the stubs failed unexpectedly, or timed out.
+		return stubsWritten.exceptionally(error -> null) //
+			.completeOnTimeout(null, STUB_TIMEOUT, TimeUnit.SECONDS) //
+			.thenCompose(written -> ask.get());
 	}
 
 	/**

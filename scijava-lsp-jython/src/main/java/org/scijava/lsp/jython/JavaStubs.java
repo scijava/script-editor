@@ -40,13 +40,11 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -96,9 +94,6 @@ import org.scijava.lsp.jvm.ClassIndex;
  */
 class JavaStubs {
 
-	/** How many packages to write stubs for, at most. */
-	private static final int MAX_PACKAGES = 400;
-
 	/** How many steps to follow the packages signatures refer to. */
 	private static final int DEPTH = 2;
 
@@ -112,8 +107,12 @@ class JavaStubs {
 	private final File dir;
 	private final ClassLoader loader;
 
-	/** The packages done (or being done). */
-	private final Set<String> done = ConcurrentHashMap.newKeySet();
+	/**
+	 * The packages done or being done: each a task on the writer thread, done
+	 * once its stub is written (or has failed to be).
+	 */
+	private final Map<String, CompletableFuture<Void>> done =
+		new ConcurrentHashMap<>();
 
 	/** Told of the files written. */
 	private final List<Consumer<List<FileEvent>>> listeners =
@@ -183,44 +182,39 @@ class JavaStubs {
 	}
 
 	/**
-	 * Writes the stubs of the given packages, if not done yet; then, of the
-	 * packages they refer to. Returns at once.
+	 * Schedules stub writing for the given packages not written yet, and then
+	 * for the packages they refer to. Returns at once.
 	 *
-	 * @return Done once the given packages' stubs are written.
+	 * @param packages The packages to write stubs for.
+	 * @return Completed once the given packages' stubs are written (or have
+	 *         failed to be), including those another call is already writing;
+	 *         the packages they refer to may still be in progress.
 	 */
 	CompletableFuture<Void> ensure(final Collection<String> packages) {
-		final List<String> todo = packages.stream().filter(p -> !done.contains(p))
-			.collect(Collectors.toList());
-		if (todo.isEmpty()) return CompletableFuture.completedFuture(null);
-		final CompletableFuture<Void> written = new CompletableFuture<>();
-		writer.execute(() -> {
-			final Deque<String> queue = new ArrayDeque<>(todo);
-			final Map<String, Integer> depth = new LinkedHashMap<>();
-			for (final String p : todo) depth.put(p, 0);
-			int first = todo.size();
-			while (!queue.isEmpty()) {
-				final String pkg = queue.poll();
-				if (first-- == 0) written.complete(null);
-				if (done.size() >= MAX_PACKAGES || !done.add(pkg)) continue;
-				final Set<String> refs = new TreeSet<>();
-				try {
-					write(pkg, stub(pkg, refs));
-				}
-				catch (final IOException | RuntimeException | LinkageError exc) {
-					// NB: No stubs for this package, then.
-				}
-				final int d = depth.get(pkg);
-				if (d >= DEPTH) continue;
-				for (final String r : refs) {
-					if (!done.contains(r) && !depth.containsKey(r)) {
-						depth.put(r, d + 1);
-						queue.add(r);
-					}
-				}
+		return CompletableFuture.allOf(packages.stream() //
+			.map(p -> ensure(p, 0)) //
+			.toArray(CompletableFuture[]::new));
+	}
+
+	/**
+	 * Writes a package's stub, if not done yet; then, up to {@link #DEPTH}
+	 * steps away, those of the packages it refers to. Each package is a task of
+	 * its own on the (single) writer thread, so they are written breadth-first.
+	 *
+	 * @return Completed once the package's stub is written (or has failed to
+	 *         be).
+	 */
+	private CompletableFuture<Void> ensure(final String pkg, final int depth) {
+		return done.computeIfAbsent(pkg, p -> CompletableFuture.runAsync(() -> {
+			final Set<String> refs = new TreeSet<>();
+			try {
+				write(p, stub(p, refs));
 			}
-			written.complete(null);
-		});
-		return written;
+			catch (final IOException | RuntimeException | LinkageError exc) {
+				// NB: No stubs for this package, then.
+			}
+			if (depth < DEPTH) refs.forEach(r -> ensure(r, depth + 1));
+		}, writer));
 	}
 
 	/**
