@@ -200,7 +200,7 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		final Set<String> dunders = dunders(params);
 		// TODO: In a call's arguments, with nothing typed, offer the variables of
 		// the parameter's type first, as Jython's own analysis did.
-		return orNull(documents().completion(params)).thenApply(answer -> {
+		return documents().completion(params).thenApply(answer -> {
 			final CompletionList merged = merge(list(answer), own);
 			if (dunders != null) merged.getItems().removeIf(item -> DUNDER.matcher(
 				item.getLabel()).matches() && !dunders.contains(item.getLabel()));
@@ -215,8 +215,7 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		if (OWN.equals(item.getData())) {
 			return CompletableFuture.completedFuture(item);
 		}
-		return orNull(documents().resolveCompletionItem(item)).thenApply(
-			resolved -> resolved == null ? item : resolved);
+		return documents().resolveCompletionItem(item);
 	}
 
 	@Override
@@ -225,12 +224,12 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	{
 		// TODO: All of a Java method's overloads, rated against the arguments
 		// typed, as Jython's own analysis did.
-		return orNull(documents().signatureHelp(params));
+		return documents().signatureHelp(params);
 	}
 
 	@Override
 	public CompletableFuture<Hover> hover(final HoverParams params) {
-		return orNull(documents().hover(params));
+		return documents().hover(params);
 	}
 
 	@Override
@@ -331,14 +330,6 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		if (answer == null) return null;
 		return answer.isRight() ? answer.getRight() : new CompletionList(answer
 			.getLeft());
-	}
-
-	/** The answer; or null, if the server failed (e.g. it is not ready). */
-	private static <T> CompletableFuture<T> orNull(
-		final CompletableFuture<T> answer)
-	{
-		return answer == null ? CompletableFuture.completedFuture(null) : answer
-			.exceptionally(error -> null);
 	}
 
 	/**
