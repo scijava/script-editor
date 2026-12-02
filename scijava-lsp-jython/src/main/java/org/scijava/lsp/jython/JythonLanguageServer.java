@@ -37,7 +37,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -65,7 +67,9 @@ import org.eclipse.lsp4j.SignatureHelpParams;
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentItem;
 import org.eclipse.lsp4j.TextEdit;
+import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
+import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode;
 import org.eclipse.lsp4j.services.LanguageServer;
 import org.eclipse.lsp4j.services.TextDocumentService;
 import org.scijava.lsp.Environment;
@@ -141,6 +145,15 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	 * before asking the Python server about it (in seconds).
 	 */
 	private static final long STUB_TIMEOUT = 10;
+
+	/**
+	 * How many times to ask the Python server again when an answer is
+	 * invalidated as it is made (e.g. by stubs written meanwhile).
+	 */
+	private static final int RETRIES = 5;
+
+	/** How long to wait before asking again, in milliseconds. */
+	private static final long RETRY_DELAY = 100;
 
 	/**
 	 * @param environment Where the scripts run (e.g. a live interpreter).
@@ -306,7 +319,9 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	/**
 	 * Asks the Python server about a script once the stubs of the packages it
 	 * imports are written (or, failing that, after {@link #STUB_TIMEOUT}), so
-	 * that it knows their Java types. If the server fails, so does the answer.
+	 * that it knows their Java types. If the server fails, so does the answer;
+	 * if it reports the content modified as it answered (e.g. by the stubs of
+	 * other packages, written meanwhile), asks again (see {@link #RETRIES}).
 	 * <p>
 	 * NB: The server is told of each stub before it counts as written (see
 	 * {@link JavaStubs#listen}); as it reads its messages in order, it knows of
@@ -322,7 +337,42 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		// NB: Asks even if writing the stubs failed unexpectedly, or timed out.
 		return stubsWritten.exceptionally(error -> null) //
 			.completeOnTimeout(null, STUB_TIMEOUT, TimeUnit.SECONDS) //
-			.thenCompose(written -> ask.get());
+			.thenCompose(written -> askRetrying(ask, RETRIES));
+	}
+
+	/**
+	 * Asks, and asks again (up to {@code numRetries} times) while the content
+	 * is modified.
+	 */
+	private static <T> CompletableFuture<T> askRetrying(
+		final Supplier<CompletableFuture<T>> ask, final int numRetries)
+	{
+		return ask.get().handle((answer, error) -> {
+			if (error == null) {
+				// Answered.
+				return CompletableFuture.completedFuture(answer);
+			}
+			if (numRetries > 0 && contentModified(error)) {
+				// Invalidated as it was made: ask again, after a while.
+				return CompletableFuture.runAsync(() -> {}, CompletableFuture
+					.delayedExecutor(RETRY_DELAY, TimeUnit.MILLISECONDS)) //
+					.thenCompose(waited -> askRetrying(ask, numRetries - 1));
+			}
+			// Another error, or out of retries: give up.
+			return CompletableFuture.<T> failedFuture(error);
+		}).thenCompose(next -> next);
+	}
+
+	/** Whether the server reported the content modified as it answered. */
+	private static boolean contentModified(Throwable error) {
+		while ((error instanceof CompletionException ||
+			error instanceof ExecutionException) && error.getCause() != null)
+		{
+			error = error.getCause();
+		}
+		return error instanceof ResponseErrorException &&
+			((ResponseErrorException) error).getResponseError()
+				.getCode() == ResponseErrorCode.ContentModified.getValue();
 	}
 
 	/**
