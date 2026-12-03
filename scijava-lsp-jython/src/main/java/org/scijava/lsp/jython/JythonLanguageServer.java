@@ -182,19 +182,19 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 		super.didOpen(params);
 		final TextDocumentItem item = params.getTextDocument();
 		texts.put(item.getUri(), item.getText());
-		final String text = prepare(item.getText());
+		writeStubs(item.getText());
 		documents().didOpen(new DidOpenTextDocumentParams(new TextDocumentItem(
-			item.getUri(), "python", item.getVersion(), text)));
+			item.getUri(), "python", item.getVersion(), item.getText())));
 	}
 
 	@Override
 	public void didChange(final DidChangeTextDocumentParams params) {
 		super.didChange(params);
 		if (params.getContentChanges().isEmpty()) return;
-		final String original = params.getContentChanges().get(params
+		final String text = params.getContentChanges().get(params
 			.getContentChanges().size() - 1).getText();
-		texts.put(params.getTextDocument().getUri(), original);
-		final String text = prepare(original);
+		texts.put(params.getTextDocument().getUri(), text);
+		writeStubs(text);
 		documents().didChange(new DidChangeTextDocumentParams(params
 			.getTextDocument(), Collections.singletonList(
 				new TextDocumentContentChangeEvent(text))));
@@ -305,15 +305,17 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	}
 
 	/**
-	 * Gets a script ready for the server: writes the stubs of the packages it
-	 * imports (in the background), which requests about it then wait for (see
-	 * {@link #whenReady}). (A live interpreter's variables are declared, and
-	 * their packages imported, in the script's header; see
-	 * {@code ScriptDialect#header}.)
+	 * Starts writing the stubs of the packages a script imports, so that they
+	 * are likely written by the time a request about it waits for them (see
+	 * {@link #whenReady}).
+	 * <p>
+	 * NB: A live interpreter's variables are declared, and their packages
+	 * imported, in the script's header (see {@code ScriptDialect#header}), so
+	 * their stubs are written too.
+	 * </p>
 	 */
-	private String prepare(final String text) {
+	private void writeStubs(final String text) {
 		stubs.ensure(JavaStubs.imports(text));
-		return text;
 	}
 
 	/**
@@ -326,7 +328,8 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	 * NB: The server is told of each stub before it counts as written (see
 	 * {@link JavaStubs#listen}); as it reads its messages in order, it knows of
 	 * them before the question. The stubs were asked for as the script was
-	 * opened or changed (see {@link #prepare}); asking again just finds them.
+	 * opened or changed (see {@link #writeStubs}); asking again just finds
+	 * them.
 	 * </p>
 	 */
 	private <T> CompletableFuture<T> whenReady(final String uri,
