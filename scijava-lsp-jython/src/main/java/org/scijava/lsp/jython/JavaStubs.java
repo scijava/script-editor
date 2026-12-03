@@ -108,8 +108,7 @@ class JavaStubs {
 	private final ClassLoader loader;
 
 	/**
-	 * The packages done or being done: each a task on the writer thread, done
-	 * once its stub is written (or has failed to be).
+	 * Links each java package to the task writing out its stubs.
 	 */
 	private final Map<String, CompletableFuture<Void>> done =
 		new ConcurrentHashMap<>();
@@ -197,12 +196,28 @@ class JavaStubs {
 	}
 
 	/**
-	 * Writes a package's stub, if not done yet; then, up to {@link #DEPTH}
-	 * steps away, those of the packages it refers to. Each package is a task of
-	 * its own on the (single) writer thread, so they are written breadth-first.
+	 * Schedules the writing of stubs for any packages not seen before,
+	 * returning a {@link CompletableFuture} that finishes when the stub has:
+	 * <ul>
+	 * <li>been written and listeners notified</li>
+	 * <li>been skipped (e.g. when already written)</li>
+	 * <li>failed to be written</li>
+	 * </ul>
+	 * <p>
+	 * This package almost certainly contains references to other java
+	 * packages. (parameter types, return types, superclasses, etc.)
+	 * Because we want that information as well, this method will recursively
+	 * enqueue referenced packages, up to depth {@link #DEPTH}, as new
+	 * asynchronous tasks (so they are written breadth-first).
+	 * </p>
+	 * <p>
+	 * Note that the returned {@link CompletableFuture} does <b>not</b>
+	 * wait upon referenced packages. This could be implemented later,
+	 * but there are a few pitfalls (such as cyclic package references).
+	 * </p>
 	 *
-	 * @return Completed once the package's stub is written (or has failed to
-	 *         be).
+	 * @return Completed once the package's stub has been written or has
+	 *         failed.
 	 */
 	private CompletableFuture<Void> ensure(final String pkg, final int depth) {
 		return done.computeIfAbsent(pkg, p -> CompletableFuture.runAsync(() -> {
