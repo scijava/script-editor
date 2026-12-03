@@ -69,6 +69,7 @@ import org.eclipse.lsp4j.TextDocumentItem;
 import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
+import org.eclipse.lsp4j.jsonrpc.messages.ResponseError;
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode;
 import org.eclipse.lsp4j.services.LanguageServer;
 import org.eclipse.lsp4j.services.TextDocumentService;
@@ -325,6 +326,11 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	 * if it reports the content modified as it answered (e.g. by the stubs of
 	 * other packages, written meanwhile), asks again (see {@link #RETRIES}).
 	 * <p>
+	 * If the script changes before the server is asked (or asked again), the
+	 * answer fails with {@link ResponseErrorCode#ContentModified}, without
+	 * asking: the request's position is in the earlier text.
+	 * </p>
+	 * <p>
 	 * NB: The server is told of each stub before it counts as written (see
 	 * {@link JavaStubs#listen}); as it reads its messages in order, it knows of
 	 * them before the question. The stubs were asked for as the script was
@@ -335,21 +341,36 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	private <T> CompletableFuture<T> whenReady(final String uri,
 		final Supplier<CompletableFuture<T>> ask)
 	{
-		final CompletableFuture<Void> stubsWritten = stubs.ensure(JavaStubs
-			.imports(texts.getOrDefault(uri, "")));
-		// NB: Asks even if writing the stubs failed unexpectedly, or timed out.
-		return stubsWritten.exceptionally(error -> null) //
-			.completeOnTimeout(null, STUB_TIMEOUT, TimeUnit.SECONDS) //
-			.thenCompose(written -> askRetrying(ask, RETRIES));
+		final String requestContent = texts.get(uri);
+		if (requestContent == null) {
+			// Client asked about a document it hasn't opened yet.
+			return CompletableFuture.completedFuture(null);
+		}
+		// Generate any needed Java stubs
+		CompletableFuture<Void> generateStubs = stubs
+			.ensure(JavaStubs.imports(requestContent)) //
+			.exceptionally(error -> null) //
+			.completeOnTimeout(null, STUB_TIMEOUT, TimeUnit.SECONDS);
+		// Then ask the question
+		return generateStubs.thenCompose(written -> askRetrying(uri,
+				requestContent, ask, RETRIES));
 	}
 
 	/**
-	 * Asks, and asks again (up to {@code numRetries} times) while the content
-	 * is modified.
+	 * Asks {@code ask} (up to {@code numRetries} times, in case content like
+	 * stubs files is modified), so long as the document text remains
+	 * {@code requestContent}
 	 */
-	private static <T> CompletableFuture<T> askRetrying(
-		final Supplier<CompletableFuture<T>> ask, final int numRetries)
+	private <T> CompletableFuture<T> askRetrying(final String uri,
+		final String requestContent, final Supplier<CompletableFuture<T>> ask,
+		final int numRetries)
 	{
+		if (!requestContent.equals(texts.get(uri))) {
+			// Document text changed; cancel this request
+			return CompletableFuture.failedFuture(new ResponseErrorException(
+				new ResponseError(ResponseErrorCode.ContentModified,
+					"Script changed before the server was asked", null)));
+		}
 		return ask.get().handle((answer, error) -> {
 			if (error == null) {
 				// Answered.
@@ -359,7 +380,8 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 				// Invalidated as it was made: ask again, after a while.
 				return CompletableFuture.runAsync(() -> {}, CompletableFuture
 					.delayedExecutor(RETRY_DELAY, TimeUnit.MILLISECONDS)) //
-					.thenCompose(waited -> askRetrying(ask, numRetries - 1));
+					.thenCompose(waited -> askRetrying(uri, requestContent, ask,
+						numRetries - 1));
 			}
 			// Another error, or out of retries: give up.
 			return CompletableFuture.<T> failedFuture(error);
@@ -367,15 +389,21 @@ class JythonLanguageServer extends AbstractInProcessLanguageServer {
 	}
 
 	/** Whether the server reported the content modified as it answered. */
-	private static boolean contentModified(Throwable error) {
+	private static boolean contentModified(final Throwable error) {
+		final Throwable cause = cause(error);
+		return cause instanceof ResponseErrorException &&
+			((ResponseErrorException) cause).getResponseError()
+				.getCode() == ResponseErrorCode.ContentModified.getValue();
+	}
+
+	/** The error itself, unwrapped from any futures' exceptions. */
+	private static Throwable cause(Throwable error) {
 		while ((error instanceof CompletionException ||
 			error instanceof ExecutionException) && error.getCause() != null)
 		{
 			error = error.getCause();
 		}
-		return error instanceof ResponseErrorException &&
-			((ResponseErrorException) error).getResponseError()
-				.getCode() == ResponseErrorCode.ContentModified.getValue();
+		return error;
 	}
 
 	/**
