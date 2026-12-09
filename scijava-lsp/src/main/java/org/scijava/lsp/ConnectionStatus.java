@@ -37,7 +37,7 @@ import java.util.Optional;
  * failed, if it did ({@link #failure()}).
  * <p>
  * The statuses without a failure are the constants {@link #DISCONNECTED},
- * {@link #CONNECTING} and {@link #CONNECTED}, so they may be compared with
+ * {@link #INITIALIZING} and {@link #CONNECTED}, so they may be compared with
  * {@code ==}; a failed one is made by {@link #failed(Throwable)}.
  * </p>
  *
@@ -57,7 +57,7 @@ public final class ConnectionStatus {
 		DISCONNECTED,
 
 		/** A server is launched, and initializing. */
-		CONNECTING,
+		INITIALIZING,
 
 		/** The server is launched and initialized. */
 		CONNECTED,
@@ -75,8 +75,8 @@ public final class ConnectionStatus {
 		State.DISCONNECTED, null);
 
 	/** A server is launched, and initializing. */
-	public static final ConnectionStatus CONNECTING = new ConnectionStatus(
-		State.CONNECTING, null);
+	public static final ConnectionStatus INITIALIZING = new ConnectionStatus(
+		State.INITIALIZING, null);
 
 	/** The server is launched and initialized. */
 	public static final ConnectionStatus CONNECTED = new ConnectionStatus(

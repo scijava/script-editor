@@ -496,7 +496,7 @@ public class ScriptSessionTest {
 
 	/**
 	 * Tests that a session is DISCONNECTED until its server launches, then
-	 * CONNECTING, then CONNECTED once the server is initialized; and
+	 * INITIALIZING, then CONNECTED once the server is initialized; and
 	 * DISCONNECTED again once closed.
 	 */
 	@Test
@@ -509,7 +509,7 @@ public class ScriptSessionTest {
 			session.update("x");
 			waitFor(() -> last(statuses) == ConnectionStatus.CONNECTED);
 			assertEquals(Arrays.asList(ConnectionStatus.DISCONNECTED,
-				ConnectionStatus.CONNECTING, ConnectionStatus.CONNECTED), statuses);
+				ConnectionStatus.INITIALIZING, ConnectionStatus.CONNECTED), statuses);
 			assertEquals(ConnectionStatus.CONNECTED, session.status());
 		}
 		assertEquals(ConnectionStatus.DISCONNECTED, last(statuses));
@@ -530,7 +530,7 @@ public class ScriptSessionTest {
 			assertEquals("broken plugin", session.status().failure().get()
 				.getMessage());
 			assertEquals(Arrays.asList(ConnectionStatus.DISCONNECTED,
-				ConnectionStatus.CONNECTING, session.status()), statuses);
+				ConnectionStatus.INITIALIZING, session.status()), statuses);
 		}
 		finally {
 			HighPlugin.failure = null;

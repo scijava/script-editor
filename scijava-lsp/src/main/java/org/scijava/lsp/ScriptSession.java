@@ -596,7 +596,7 @@ public final class ScriptSession implements AutoCloseable {
 	 */
 	private void starting() {
 		synchronized (statusLock) {
-			status = ConnectionStatus.CONNECTING;
+			status = ConnectionStatus.INITIALIZING;
 			tellStatus();
 		}
 	}
