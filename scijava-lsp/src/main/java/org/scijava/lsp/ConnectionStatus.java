@@ -6,13 +6,13 @@
  * %%
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
- *
+ * 
  * 1. Redistributions of source code must retain the above copyright notice,
  *    this list of conditions and the following disclaimer.
  * 2. Redistributions in binary form must reproduce the above copyright notice,
  *    this list of conditions and the following disclaimer in the documentation
  *    and/or other materials provided with the distribution.
- *
+ * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
  * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
@@ -33,13 +33,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * How a session is connected to its server: its {@link #state()}, and why it
- * failed, if it did ({@link #failure()}).
- * <p>
- * The statuses without a failure are the constants {@link #DISCONNECTED},
- * {@link #INITIALIZING} and {@link #CONNECTED}, so they may be compared with
- * {@code ==}; a failed one is made by {@link #failed(Throwable)}.
- * </p>
+ * Describes the state of a {@link org.eclipse.lsp4j.services.LanguageServer}
+ * managed by a {@link ScriptSession}.
  *
  * @author Gabriel Selzer
  * @see ScriptSession#status()
@@ -47,13 +42,10 @@ import java.util.Optional;
  */
 public final class ConnectionStatus {
 
-	/** The state of a session's connection to its server. */
+	/** General descriptions of connection state. */
 	public enum State {
 
-		/**
-		 * No server: none launched yet, or the session is closed. (A server that
-		 * failed to launch is {@link #FAILED}.)
-		 */
+		/** No server currently managed. */
 		DISCONNECTED,
 
 		/** A server is launched, and initializing. */
@@ -62,15 +54,11 @@ public final class ConnectionStatus {
 		/** The server is launched and initialized. */
 		CONNECTED,
 
-		/**
-		 * The server failed to launch: requests get empty answers until another
-		 * launches (e.g. as where the script runs changes). Or it failed to
-		 * initialize (in time): it is still used, answering what it can.
-		 */
+		/** The server failed to launch. */
 		FAILED
 	}
 
-	/** No server: none launched yet, or the session is closed. */
+	/** No server currently managed. */
 	public static final ConnectionStatus DISCONNECTED = new ConnectionStatus(
 		State.DISCONNECTED, null);
 
@@ -91,7 +79,7 @@ public final class ConnectionStatus {
 	}
 
 	/**
-	 * The server failed to launch or initialize (in time).
+	 * The server failed to launch or initialize.
 	 *
 	 * @param failure Why.
 	 */
@@ -104,7 +92,7 @@ public final class ConnectionStatus {
 		return state;
 	}
 
-	/** Why the server failed: present if (and only if) {@link State#FAILED}. */
+	/** Why the server failed. */
 	public Optional<Throwable> failure() {
 		return Optional.ofNullable(failure);
 	}
