@@ -494,30 +494,43 @@ public class ScriptSessionTest {
 			.equals(Arrays.asList(expected)));
 	}
 
-	/** Tests that server startup is reported correctly to listeners. */
+	/**
+	 * Tests that a session is DISCONNECTED until its server launches, then
+	 * CONNECTING, then CONNECTED once the server is initialized; and
+	 * DISCONNECTED again once closed.
+	 */
 	@Test
-	public void testServerStarted() throws Exception {
-		final List<String> fared = new CopyOnWriteArrayList<>();
+	public void testStatusConnected() {
+		final List<ConnectionStatus> statuses = new CopyOnWriteArrayList<>();
 		try (ScriptSession session = new ScriptSession(service, fake)) {
-			session.setServerListener(listener(fared));
+			session.setStatusListener(statuses::add);
+			assertEquals(Collections.singletonList(ConnectionStatus.DISCONNECTED),
+				statuses);
 			session.update("x");
-			waitFor(() -> !fared.isEmpty());
-			assertEquals(Collections.singletonList("started"), fared);
+			waitFor(() -> last(statuses) == ConnectionStatus.CONNECTED);
+			assertEquals(Arrays.asList(ConnectionStatus.DISCONNECTED,
+				ConnectionStatus.CONNECTING, ConnectionStatus.CONNECTED), statuses);
+			assertEquals(ConnectionStatus.CONNECTED, session.status());
 		}
+		assertEquals(ConnectionStatus.DISCONNECTED, last(statuses));
 	}
 
-	/** Tests that a failed server start is reported to listeners. */
+	/** Tests that a failed server start is reported, with its cause. */
 	@Test
-	public void testServerFailed() throws Exception {
-		final List<String> fared = new CopyOnWriteArrayList<>();
+	public void testStatusFailedStart() throws Exception {
+		final List<ConnectionStatus> statuses = new CopyOnWriteArrayList<>();
 		HighPlugin.failure = new IllegalStateException("broken plugin");
 		try (ScriptSession session = new ScriptSession(service, fake)) {
-			session.setServerListener(listener(fared));
+			session.setStatusListener(statuses::add);
 			session.update("x");
 			// NB: Without a server, completion gives an empty list.
 			assertTrue(session.completion("x", 1).get(10, TimeUnit.SECONDS)
 				.getItems().isEmpty());
-			assertEquals(Collections.singletonList("failed broken plugin"), fared);
+			assertEquals(ConnectionStatus.State.FAILED, session.status().state());
+			assertEquals("broken plugin", session.status().failure().get()
+				.getMessage());
+			assertEquals(Arrays.asList(ConnectionStatus.DISCONNECTED,
+				ConnectionStatus.CONNECTING, session.status()), statuses);
 		}
 		finally {
 			HighPlugin.failure = null;
@@ -525,12 +538,11 @@ public class ScriptSessionTest {
 	}
 
 	/**
-	 * Tests that a failed server initialization is reported to listeners, and
-	 * that the server is still used.
+	 * Tests that a failed server initialization is reported, with its cause,
+	 * and that the server is still used.
 	 */
 	@Test
-	public void testServerNotInitialized() {
-		final List<String> fared = new CopyOnWriteArrayList<>();
+	public void testStatusFailedInitialize() {
 		final FakeServer refusing = new FakeServer("refusing", new Environment()) {
 
 			@Override
@@ -545,32 +557,18 @@ public class ScriptSessionTest {
 		};
 		HighPlugin.next = refusing;
 		try (ScriptSession session = new ScriptSession(service, fake)) {
-			session.setServerListener(listener(fared));
 			session.update("x");
 			waitFor(() -> refusing.events.contains("open 1 x"));
-			assertEquals(Collections.singletonList("failed no init"), fared);
+			assertEquals(ConnectionStatus.State.FAILED, session.status().state());
+			assertEquals("no init", session.status().failure().get().getMessage());
 		}
 		finally {
 			HighPlugin.next = null;
 		}
 	}
 
-	/** Creates a listener which records the events it receives. */
-	private static ScriptSession.ServerListener listener(
-		final List<String> fared)
-	{
-		return new ScriptSession.ServerListener() {
-
-			@Override
-			public void started() {
-				fared.add("started");
-			}
-
-			@Override
-			public void failed(final Throwable cause) {
-				fared.add("failed " + cause.getMessage());
-			}
-		};
+	private static <T> T last(final List<T> heard) {
+		return heard.get(heard.size() - 1);
 	}
 
 	private static List<String> messages(final List<Diagnostic> diagnostics) {

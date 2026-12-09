@@ -113,7 +113,14 @@ public final class ScriptSession implements AutoCloseable {
 	private volatile Supplier<File> file = () -> null;
 	private final Logger log;
 	private volatile Consumer<List<Diagnostic>> diagnosticsListener;
-	private volatile ServerListener serverListener;
+
+	/**
+	 * Guards the {@link #status}. Held as changes are reported, so that
+	 * listeners hear each change in order.
+	 */
+	private final Object statusLock = new Object();
+	private volatile Consumer<ConnectionStatus> statusListener;
+	private ConnectionStatus status = ConnectionStatus.DISCONNECTED;
 
 	/** The server, once all it was told or asked so far is sent. */
 	private CompletableFuture<Optional<LanguageServer>> server =
@@ -199,11 +206,26 @@ public final class ScriptSession implements AutoCloseable {
 	}
 
 	/**
-	 * Sets the listener for LSP server status updates. This lets clients tell
-	 * a server that failed to start apart from one with nothing to complete.
+	 * Sets who to tell how the session is connected to its server: at once, then
+	 * each time that changes.
+	 * <p>
+	 * The listener is called on the session's or the server's thread, while the
+	 * status is locked so that changes are heard in order: it should return
+	 * quickly (e.g. passing the status on to a UI thread).
+	 * </p>
 	 */
-	public void setServerListener(final ServerListener listener) {
-		serverListener = listener;
+	public void setStatusListener(final Consumer<ConnectionStatus> listener) {
+		synchronized (statusLock) {
+			statusListener = listener;
+			tellStatus();
+		}
+	}
+
+	/** How the session is connected to its server, as of now. */
+	public ConnectionStatus status() {
+		synchronized (statusLock) {
+			return status;
+		}
 	}
 
 	/**
@@ -323,6 +345,7 @@ public final class ScriptSession implements AutoCloseable {
 			closed = true;
 			server = server.thenApplyAsync(s -> {
 				s.ifPresent(this::stop);
+				stopped();
 				return Optional.empty();
 			}, TALK);
 			done = server;
@@ -468,13 +491,14 @@ public final class ScriptSession implements AutoCloseable {
 		generation++;
 		server = server.thenApplyAsync(old -> {
 			old.ifPresent(this::stop);
+			starting();
 			try {
 				return Optional.of(start(env));
 			}
 			catch (final RuntimeException | LinkageError exc) {
 				final Logger l = log;
 				if (l != null) l.warn("Could not start a language server", exc);
-				report(listener -> listener.failed(exc));
+				started(exc);
 				return Optional.empty();
 			}
 		}, TALK);
@@ -560,24 +584,56 @@ public final class ScriptSession implements AutoCloseable {
 		}
 		s.initialized(new InitializedParams());
 		// NB: The server is used even if it failed to initialize in time.
-		final Throwable cause = failure;
-		report(listener -> {
-			if (cause == null) listener.started();
-			else listener.failed(cause);
-		});
+		started(failure);
 		return s;
 	}
 
-	/** Reports an event to the LSP server listener, if any. */
-	private void report(final Consumer<ServerListener> message) {
-		final ServerListener listener = serverListener;
+	// -- Server status --
+
+	/**
+	 * Notes that a new server is starting (once the one moved away from is
+	 * stopped).
+	 */
+	private void starting() {
+		synchronized (statusLock) {
+			status = ConnectionStatus.CONNECTING;
+			tellStatus();
+		}
+	}
+
+	/**
+	 * Notes that the server started: initialized, if {@code failure} is null;
+	 * otherwise failed to start or initialize (in time).
+	 */
+	private void started(final Throwable failure) {
+		synchronized (statusLock) {
+			status = failure == null ? ConnectionStatus.CONNECTED : ConnectionStatus
+				.failed(failure);
+			tellStatus();
+		}
+	}
+
+	/** Notes that the server stopped, as the session closed. */
+	private void stopped() {
+		synchronized (statusLock) {
+			status = ConnectionStatus.DISCONNECTED;
+			tellStatus();
+		}
+	}
+
+	/**
+	 * Tells the status listener, if any, the status as of now. NB: Called with
+	 * {@link #statusLock} held, so that it hears each change in order.
+	 */
+	private void tellStatus() {
+		final Consumer<ConnectionStatus> listener = statusListener;
 		if (listener == null) return;
 		try {
-			message.accept(listener);
+			listener.accept(status);
 		}
 		catch (final RuntimeException exc) {
 			final Logger l = log;
-			if (l != null) l.debug("Server listener failed", exc);
+			if (l != null) l.debug("Session listener failed", exc);
 		}
 	}
 
@@ -722,25 +778,6 @@ public final class ScriptSession implements AutoCloseable {
 	}
 
 	// -- Helper classes --
-
-	/**
-	 * The listener interface for LSP server status updates. Its methods are
-	 * called on the session's thread.
-	 */
-	public interface ServerListener {
-
-		/** Invoked when a server has started and initialized. */
-		void started();
-
-		/**
-		 * Invoked when a server fails to start, or fails to initialize in time.
-		 * After a failed start, requests get empty answers until another server
-		 * starts. After a failed initialization, the server is still used.
-		 *
-		 * @param cause The exception that caused the failure.
-		 */
-		void failed(Throwable cause);
-	}
 
 	/** Receives a server's messages. */
 	private final class Client implements LanguageClient {
