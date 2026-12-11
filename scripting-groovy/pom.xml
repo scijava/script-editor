@@ -99,8 +99,8 @@
 
 		<!-- TEMP: Remove once managed by pom-scijava -->
 		<scijava-common.version>2.101.0</scijava-common.version>
-		<scijava-lsp.version>0.1.0</scijava-lsp.version>
-		<scijava-lsp-groovy.version>0.1.0</scijava-lsp-groovy.version>
+		<scijava-lsp.version>0.2.0-SNAPSHOT</scijava-lsp.version>
+		<scijava-lsp-groovy.version>0.1.1-SNAPSHOT</scijava-lsp-groovy.version>
 	</properties>
 
 	<dependencies>

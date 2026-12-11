@@ -156,7 +156,9 @@
 		<autocomplete.version>4.0.0</autocomplete.version> <!-- scijava-pom 45.1.0: 3.3.2 -->
 		<languagesupport.version>4.0.0</languagesupport.version> <!-- scijava-pom 45.1.0: 3.3.0 -->
 		<scijava-common.version>2.101.0</scijava-common.version>
-		<scijava-lsp.version>0.1.0</scijava-lsp.version>
+		<scijava-lsp.version>0.2.0-SNAPSHOT</scijava-lsp.version>
+		<scripting-groovy.version>2.0.0-SNAPSHOT</scripting-groovy.version>
+		<scripting-java.version>1.0.2-SNAPSHOT</scripting-java.version>
 	</properties>
 
 	<dependencies>
