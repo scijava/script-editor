@@ -46,8 +46,28 @@ import org.scijava.script.ScriptLanguage;
 @Plugin(type = ScriptLanguage.class, name = "Ruby")
 public class JRubyScriptLanguage extends AdaptedScriptLanguage {
 
+	/** JRuby's system property for how bindings map to Ruby variables. */
+	private static final String BEHAVIOR_PROPERTY =
+		"org.jruby.embed.localvariable.behavior";
+
 	public JRubyScriptLanguage() {
 		super("jruby");
+	}
+
+	// -- ScriptEngineFactory methods --
+
+	@Override
+	public ScriptEngine getScriptEngine() {
+		// Note: SciJava Ruby scripts access their bindings as global variables
+		// (e.g. $x). JRuby 9.1 JSR-223 engines did so by default, but
+		// 9.4 ones default to "persistent" local variables instead; so unless told
+		// otherwise, we keep the global behavior.
+		synchronized (System.class) {
+			if (System.getProperty(BEHAVIOR_PROPERTY) == null) {
+				System.setProperty(BEHAVIOR_PROPERTY, "global");
+			}
+		}
+		return super.getScriptEngine();
 	}
 
 }

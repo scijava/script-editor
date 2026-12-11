@@ -93,8 +93,8 @@ Institute of Molecular Cell Biology and Genetics.</license.copyrightOwners>
 		<!-- NB: Deploy releases to the SciJava Maven repository. -->
 		<releaseProfiles>sign,deploy-to-scijava</releaseProfiles>
 
-		<jruby.version>9.1.17.0</jruby.version>
-		<jruby-core.version>${jruby.version}</jruby-core.version>
+		<jruby.version>9.4.16.1</jruby.version>
+		<jruby-base.version>${jruby.version}</jruby-base.version>
 		<jruby-stdlib.version>${jruby.version}</jruby-stdlib.version>
 	</properties>
 
@@ -108,8 +108,8 @@ Institute of Molecular Cell Biology and Genetics.</license.copyrightOwners>
 		<!-- Third-party dependencies -->
 		<dependency>
 			<groupId>org.jruby</groupId>
-			<artifactId>jruby-core</artifactId>
-			<version>${jruby-core.version}</version>
+			<artifactId>jruby-base</artifactId>
+			<version>${jruby-base.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.jruby</groupId>
