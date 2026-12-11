@@ -172,6 +172,15 @@
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<!-- NB: Isolate tests' java stubs. -->
+						<scijava.jython.stubs>${project.build.directory}/jython-stubs</scijava.jython.stubs>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 
