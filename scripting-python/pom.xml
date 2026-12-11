@@ -78,7 +78,6 @@
 	</ciManagement>
 
 	<properties>
-		<scijava.jvm.version>11</scijava.jvm.version>
 		<package-name>org.scijava.plugins.scripting.python</package-name>
 		<main-class>org.scijava.plugins.scripting.python.Main</main-class>
 

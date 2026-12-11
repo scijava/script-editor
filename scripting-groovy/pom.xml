@@ -85,7 +85,6 @@
 	</ciManagement>
 
 	<properties>
-		<scijava.jvm.version>11</scijava.jvm.version>
 		<surefire.useModulePath>false</surefire.useModulePath>
 
 		<package-name>org.scijava.plugins.scripting.groovy</package-name>

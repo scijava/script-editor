@@ -77,7 +77,6 @@
 	</ciManagement>
 
 	<properties>
-		<scijava.jvm.version>8</scijava.jvm.version>
 		<package-name>org.scijava.plugins.scripting.matlab</package-name>
 
 		<license.licenseName>bsd_2</license.licenseName>

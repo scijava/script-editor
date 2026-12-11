@@ -81,7 +81,6 @@
 	</ciManagement>
 
 	<properties>
-		<scijava.jvm.version>8</scijava.jvm.version>
 		<package-name>org.scijava.plugins.scripting.renjin</package-name>
 
 		<license.licenseName>gpl_v2</license.licenseName>
