@@ -38,6 +38,8 @@ import static org.scijava.lsp.FakeLanguageServers.unserved;
 import static org.scijava.lsp.FakeLanguageServers.waitFor;
 
 import java.io.File;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -62,6 +64,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.scijava.Context;
 import org.scijava.lsp.FakeLanguageServers.FakeServer;
+import org.scijava.log.LogLevel;
+import org.scijava.log.LogMessage;
+import org.scijava.log.LogService;
+import org.scijava.log.StderrLogService;
 import org.scijava.lsp.FakeLanguageServers.HighPlugin;
 import org.scijava.script.ScriptLanguage;
 import org.scijava.script.ScriptService;
@@ -94,6 +100,21 @@ public class ScriptSessionTest {
 	@AfterEach
 	public void tearDown() {
 		context.dispose();
+	}
+
+	/**
+	 * Stops the context's log from printing, collecting what it logs instead.
+	 *
+	 * @return The messages logged from now on, in order.
+	 */
+	private List<LogMessage> quietLog() {
+		final LogService log = context.service(LogService.class);
+		assertInstanceOf(StderrLogService.class, log);
+		final PrintStream nowhere = new PrintStream(OutputStream.nullOutputStream());
+		((StderrLogService) log).setPrintStreams(level -> nowhere);
+		final List<LogMessage> logged = new CopyOnWriteArrayList<>();
+		log.addLogListener(logged::add);
+		return logged;
 	}
 
 	/**
@@ -519,7 +540,10 @@ public class ScriptSessionTest {
 	@Test
 	public void testStatusFailedStart() throws Exception {
 		final List<ConnectionStatus> statuses = new CopyOnWriteArrayList<>();
-		HighPlugin.failure = new IllegalStateException("broken plugin");
+		final List<LogMessage> logged = quietLog();
+		final IllegalStateException failure = //
+			new IllegalStateException("broken plugin");
+		HighPlugin.failure = failure;
 		try (ScriptSession session = new ScriptSession(service, fake)) {
 			session.setStatusListener(statuses::add);
 			session.update("x");
@@ -535,6 +559,10 @@ public class ScriptSessionTest {
 		finally {
 			HighPlugin.failure = null;
 		}
+		assertEquals(1, logged.size());
+		assertEquals(LogLevel.WARN, logged.get(0).level());
+		assertEquals("Could not start a language server", logged.get(0).text());
+		assertSame(failure, logged.get(0).throwable());
 	}
 
 	/**
