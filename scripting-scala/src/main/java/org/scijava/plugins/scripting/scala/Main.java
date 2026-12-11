@@ -2,7 +2,7 @@
  * #%L
  * JSR-223-compliant Scala scripting language plugin.
  * %%
- * Copyright (C) 2013 - 2024 SciJava developers.
+ * Copyright (C) 2013 - 2026 SciJava developers.
  * %%
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
