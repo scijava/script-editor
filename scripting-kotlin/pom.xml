@@ -166,8 +166,11 @@
 
 		<profile>
 			<!--
-			The JetBrains trove4j fork clashes with the gnu trove4j jar in Fiji.
-			We need to shade and relocate in this case.
+			When installing into an application (e.g. Fiji), bundle the Kotlin
+			compiler and scripting jars into the scripting-kotlin jar, and mark
+			them optional so they are not also copied alongside it, which would
+			produce duplicate classes. The JetBrains trove4j fork also clashes
+			with the gnu trove4j jar in Fiji, so it is relocated.
 			-->
 			<id>shade-trove4j-fork</id>
 			<activation>
