@@ -300,12 +300,17 @@ public class ErrorParser {
 	/** Whether lines were found in the log, i.e., it has details of the error */
 	public boolean isLogDetailed() {
 		if (!isImageJMacro()) return parsingSucceeded;
+		if (isMacroErrorShown()) return true; // hopefully there is something in the console
+		return parsingSucceeded;
+	}
+
+	private static boolean isMacroErrorShown() {
 		for (final Window win : Window.getWindows()) {
 			if (win != null && win instanceof Dialog && "Macro Error".equals(((Dialog)win).getTitle())) {
-				return true; // hopefully there is something in the console
+				return true;
 			}
 		}
-		return parsingSucceeded;
+		return false;
 	}
 
 	/** The 0-based editor lines currently flagged, following any edits */
@@ -344,6 +349,11 @@ public class ErrorParser {
 			return;
 		}
 		if (isImageJMacro()) {
+			// Only mention the interpreter when the run actually failed
+			if (t == null && !isMacroErrorShown()) {
+				abort();
+				return;
+			}
 			abort("Execution errors handled by the Macro Interpreter. Use the Interpreter's Debug option for error tracking", false);
 			return;
 		}
