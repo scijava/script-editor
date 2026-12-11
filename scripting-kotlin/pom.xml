@@ -201,7 +201,6 @@
 											<include>org.jetbrains.kotlin:kotlin-script-runtime</include>
 											<include>org.jetbrains.kotlin:kotlin-scripting-jsr223</include>
 											<include>org.jetbrains.kotlin:kotlin-scripting-common</include>
-											<include>org.jetbrains.kotlinx:kotlinx-coroutines-core</include>
 											<include>org.jetbrains.kotlin:kotlin-scripting-jvm</include>
 											<include>org.jetbrains.kotlin:kotlin-scripting-jvm-host</include>
 											<include>org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable</include>
