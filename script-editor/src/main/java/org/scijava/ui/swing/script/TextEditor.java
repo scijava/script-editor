@@ -1003,8 +1003,6 @@ public class TextEditor extends JFrame implements ActionListener,
 		if (y < 0) y = 0;
 		setLocation(getLocation().x, y);
 
-		open(null);
-
 		final EditorPane editorPane = getEditorPane();
 		applyTheme(editorPane.themeName(), true);
 
