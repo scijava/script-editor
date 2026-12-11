@@ -91,7 +91,7 @@
 		<!-- NB: cf: mvn surefire:help -Ddetail=true -->
 		<surefire.useManifestOnlyJar>false</surefire.useManifestOnlyJar>
 
-		<kotlin-compiler-embeddable.optional>false</kotlin-compiler-embeddable.optional>
+		<shaded-jars.optional>false</shaded-jars.optional>
 	</properties>
 
 	<dependencies>
@@ -105,7 +105,7 @@
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
 			<artifactId>kotlin-compiler-embeddable</artifactId>
-			<optional>${kotlin-compiler-embeddable.optional}</optional>
+			<optional>${shaded-jars.optional}</optional>
 		</dependency>
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
@@ -114,18 +114,13 @@
 		<dependency>
 			<groupId>org.jetbrains.kotlin</groupId>
 			<artifactId>kotlin-scripting-jsr223</artifactId>
+			<optional>${shaded-jars.optional}</optional>
 		</dependency>
 
 		<!-- Test dependencies -->
 		<dependency>
 			<groupId>junit</groupId>
 			<artifactId>junit</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.scijava</groupId>
-			<artifactId>scijava-common</artifactId>
-			<classifier>tests</classifier>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -171,8 +166,11 @@
 
 		<profile>
 			<!--
-			The JetBrains trove4j fork clashes with the gnu trove4j jar in Fiji.
-			We need to shade and relocate in this case.
+			When installing into an application (e.g. Fiji), bundle the Kotlin
+			compiler and scripting jars into the scripting-kotlin jar, and mark
+			them optional so they are not also copied alongside it, which would
+			produce duplicate classes. The JetBrains trove4j fork also clashes
+			with the gnu trove4j jar in Fiji, so it is relocated.
 			-->
 			<id>shade-trove4j-fork</id>
 			<activation>
@@ -181,7 +179,7 @@
 				</property>
 			</activation>
 			<properties>
-				<kotlin-compiler-embeddable.optional>true</kotlin-compiler-embeddable.optional>
+				<shaded-jars.optional>true</shaded-jars.optional>
 				<scijava.ignoreOptionalDependencies>true</scijava.ignoreOptionalDependencies>
 			</properties>
 			<build>
@@ -201,9 +199,15 @@
 										<includes>
 											<include>org.jetbrains.intellij.deps:trove4j</include>
 											<include>org.jetbrains.kotlin:kotlin-compiler-embeddable</include>
-											<include>org.jetbrains.kotlin:kotlin-script-runtime</include>
 											<include>org.jetbrains.kotlin:kotlin-reflect</include>
 											<include>org.jetbrains.kotlin:kotlin-daemon-embeddable</include>
+											<include>org.jetbrains.kotlin:kotlin-script-runtime</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jsr223</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-common</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jvm</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-jvm-host</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable</include>
+											<include>org.jetbrains.kotlin:kotlin-scripting-compiler-impl-embeddable</include>
 										</includes>
 									</artifactSet>
 									<relocations>
