@@ -286,7 +286,7 @@ public class TextEditor extends JFrame implements ActionListener,
 	private JToggleButton statusSide, statusBelow, statusRight, statusRepl, statusVimToggle;
 	private int sideLastLocation = -1;
 	private final JMenu languageMenu;
-	private JLabel statusText;
+	private final JLabel statusText;
 	private JLabel statusRun; // run timer: elapsed time of the running script
 	private boolean headerWritten; // whether the last markCompileStart() wrote a "Started" line
 	private final Timer runTimer = new Timer(1000, e -> refreshRunStatus());
@@ -313,7 +313,8 @@ public class TextEditor extends JFrame implements ActionListener,
 	private boolean zenSide;
 	private boolean zenBusy; // true while Zen mode itself is changing the panes
 	private final JCheckBoxMenuItem zenItem;
-	private JCheckBoxMenuItem sidePaneItem, consoleItem; // Window menu: kept in sync with the status bar
+	private final JCheckBoxMenuItem sidePaneItem;
+    private final JCheckBoxMenuItem consoleItem; // Window menu: kept in sync with the status bar
 	private boolean syncingPanes;
 	private boolean disposed; // see dispose()
 	private boolean checkingOutsideChanges; // true while the "file changed outside" dialog is showing
@@ -468,11 +469,13 @@ public class TextEditor extends JFrame implements ActionListener,
 		GuiUtils.installSplitHandle(null, body);
 		// These items are dynamic and need to be initialized before EditorPane creation
 		initializeDynamicMenuComponents();
+		// #codeAssistChanged updates statusText so it needs to be initialized early on
+		statusText = new JLabel(" ");
 
 		// -- BEGIN MENUS --
 
 		// Initialize menu
-		final int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+		final int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
 		final int shift = ActionEvent.SHIFT_MASK;
 		final JMenuBar mbar = new JMenuBar();
 		setJMenuBar(mbar);
@@ -1027,7 +1030,9 @@ public class TextEditor extends JFrame implements ActionListener,
 	}
 
 	private static String tagHtml(final String tag) {
-		return String.format("<b><font color='#%06x'>%s</font></b>", TasksPanel.tagColor(tag).getRGB() & 0xFFFFFF, tag);
+        final Color color = TasksPanel.tagColor(tag);
+        assert color != null;
+        return String.format("<b><font color='#%06x'>%s</font></b>", color.getRGB() & 0xFFFFFF, tag);
 	}
 
 	private void showTasksHelp() {
@@ -1057,7 +1062,7 @@ public class TextEditor extends JFrame implements ActionListener,
 
 	private void assembleEditMenu() {
 		// requires an existing instance of an EditorPane
-		final int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+		final int ctrl = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
 		final int shift = ActionEvent.SHIFT_MASK;
 		undo = addToMenu(editMenu, "Undo", KeyEvent.VK_Z, ctrl);
 		redo = addToMenu(editMenu, "Redo", KeyEvent.VK_Y, ctrl);
@@ -2104,7 +2109,6 @@ public class TextEditor extends JFrame implements ActionListener,
 
 	/** Builds the permanent, full-width status bar: Fast | status text | glue | GoTo | Tab | Lock */
 	private JComponent assembleStatusBar() {
-		statusText = new JLabel(" ");
 		statusText.setFont(statusText.getFont().deriveFont(statusText.getFont().getSize2D() * .9f));
 		//statusText.setMinimumSize(new Dimension(0, 0));
 		statusVim = new JLabel();
@@ -4236,8 +4240,8 @@ public class TextEditor extends JFrame implements ActionListener,
 			markCompileStart();
 			getTab().showErrors();
 			new Thread(() -> {
-				java.compile(getEditorPane().getFile(), errors);
-				errorScreen.insert("Compilation finished.\n", //
+                    java.compile(getEditorPane().getFile(), errors);
+                    errorScreen.insert("Compilation finished.\n", //
 					errorScreen.getDocument().getLength());
 				markCompileEnd();
 			}).start();
